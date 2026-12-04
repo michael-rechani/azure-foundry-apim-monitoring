@@ -7,12 +7,10 @@ See the [high-level monitoring architecture diagram](../README.md#high-level-mon
 for an overview of how APIM logs, Azure Monitor metrics, Resource Graph, and
 the workbook connect.
 
-**You need:** the accompanying
-[`PTU-usage-by-APIM-subscription.workbook.json`](../workbooks/PTU-usage-by-APIM-subscription.workbook.json)
-file, an Azure sign-in, and the names of the APIM instance, Log Analytics
-workspace, and Azure OpenAI or Foundry resources to view. You select those
-resources in the portal; you do not need to type their resource IDs or run a
-script.
+**You need:** an Azure sign-in and the names of the APIM instance(s), Log
+Analytics workspace, and Azure OpenAI or Foundry resource(s) to view. You
+select those resources in the portal; you do not need to type resource IDs,
+download files (unless pasting manually in step 3), or run a script.
 
 Ask your Azure administrator to confirm that you have:
 
@@ -113,6 +111,11 @@ table to install.
 
 ### Peak per-minute PTU and billed PTUs
 
+- **Share % vs. PTUs:** Percentage columns (`Estimated PTU share %` in Section 2
+  and `Share of PTU use (%)` in Section 3) show each subscription's percentage
+  share of consumed PTUs (adding up to 100% with `(unattributed)`), not raw
+  PTU counts. Use `Estimated avg PTU`, `Peak hourly PTU (est.)`, and
+  `Peak per-minute PTU (est.)` for actual PTU values.
 - **Section 2** covers the full selected **Time range** at hourly grain
   (estimated average PTU, PTU share %, **Peak hourly PTU (est.)**, PTU-hours,
   calls, and tokens).
