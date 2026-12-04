@@ -51,36 +51,87 @@ exporters. Inside your Azure subscription, the saved Workbook
 (`Microsoft.Insights/workbooks`) correlates three native data sources live with
 least-privilege Microsoft Entra ID RBAC:
 
-- **Log Analytics Workspace (`Microsoft.OperationalInsights/workspaces`):**
-  receives resource-specific APIM gateway and LLM diagnostic logs
-  (`ApiManagementGatewayLogs` and `ApiManagementGatewayLlmLog`) from one or
-  more **Azure API Management (`Microsoft.ApiManagement/service`)** instances
-  for subscription and token attribution.
-- **Azure Monitor Metrics (platform metrics store):** queried directly via ARM
-  for `Provisioned-managed Utilization V2` split by `ModelDeploymentName` on
-  each **Azure OpenAI / Microsoft Foundry (`Microsoft.CognitiveServices/accounts`)**
-  resource at hourly (`PT1H`) and 1-minute (`PT1M`) grains.
-- **Azure Resource Graph & ARM (`Microsoft.ResourceGraph`):** dynamically
-  discovers workspaces, APIM instances, model resources, and Provisioned
-  Throughput (`sku.capacity`) deployment metadata.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/azure-monitoring-architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/azure-monitoring-architecture.svg">
+  <img alt="Azure monitoring architecture showing an Azure Subscription boundary containing Azure API Management, Azure OpenAI and Microsoft Foundry, Azure Monitor (Log Analytics Workspace, Azure Monitor Metrics, and Azure Monitor Workbook), Azure Resource Graph and ARM, and Microsoft Entra ID RBAC" src="docs/images/azure-monitoring-architecture.svg">
+</picture>
 
-![Azure monitoring architecture showing an Azure Subscription boundary containing Azure API Management, Azure OpenAI and Microsoft Foundry, Azure Monitor (Log Analytics Workspace, Azure Monitor Metrics, and Azure Monitor Workbook), Azure Resource Graph and ARM, and Microsoft Entra ID RBAC](docs/images/azure-monitoring-architecture.png)
+1. **Client traffic through APIM:** AI clients send requests using APIM
+   subscription keys to one or more **Azure API Management
+   (`Microsoft.ApiManagement/service`)** instances, which route inference calls
+   to Provisioned Throughput (PTU) deployments on **Azure OpenAI / Microsoft
+   Foundry (`Microsoft.CognitiveServices/accounts`)**.
+2. **APIM diagnostic logs → Log Analytics:** Diagnostic settings stream
+   resource-specific gateway and LLM logs (`ApiManagementGatewayLogs` and
+   `ApiManagementGatewayLlmLog` at 100% sampling, without prompt/completion
+   bodies) into a **Log Analytics Workspace
+   (`Microsoft.OperationalInsights/workspaces`)**.
+3. **Platform utilization metrics:** Each Azure OpenAI / Foundry resource
+   natively emits `Provisioned-managed Utilization V2` split by
+   `ModelDeploymentName` directly to **Azure Monitor Metrics** (no Foundry
+   diagnostic setting or custom exporter required).
+4. **Live KQL token-share queries:** The **Azure Monitor Workbook**
+   (`Microsoft.Insights/workbooks`) queries Log Analytics to compute each APIM
+   subscription's share of logged tokens per deployment and time bucket.
+5. **Live platform metric reads:** The Workbook reads
+   `Provisioned-managed Utilization V2` directly via ARM at hourly (`PT1H`)
+   grain for Sections 1–2 and 1-minute (`PT1M`) grain for Sections 3–4, then
+   allocates measured utilization by logged token share.
+6. **Dynamic discovery & read-only RBAC:** **Azure Resource Graph & ARM**
+   discover workspaces, APIM instances, model accounts, and deployment
+   `sku.capacity` metadata live under the viewer's **Microsoft Entra ID**
+   Reader permissions.
 
 ## See it in action
 
-*Example data: This image is an illustrative mock-up with generated values, not
-rendered from the workbook or from real usage, and not a throughput guarantee.*
+*Example data: These images are illustrative Azure Monitor Workbook mock-ups
+using generated example resources (`example-foundry-eastus`,
+`example-ptu-deployment`, `example-ptu-secondary`, `sub-a`–`sub-d`), not
+captured from a real environment and not a throughput guarantee.*
 
-### Who is using each PTU deployment
+### 1. PTU deployments & utilization (full time range)
 
-When workloads share one PTU deployment, **Section 3** shows each APIM
-subscription's share of PTU use, average and peak per-minute PTU, and peak as a
-% of the deployment, next to the measured deployment total, with explicit
-time-window labels and guidance right in the heading and callout. The chart
-stacks each subscription's estimated PTUs per minute, and unused capacity fills
-the rest.
+**Section 1** summarizes every selected PTU deployment across the full
+**Time range** at hourly grain (`PT1H`) — measured average and peak
+utilization %, average PTU in use (allocated vs. unattributed), PTU-hours used
+vs. capacity, calls, and tokens — alongside the average and peak utilization
+trend chart. Click any deployment row to filter the subscription breakdown
+below.
 
-![Illustrative mock-up of Section 3 showing the per-minute time-window header and callout, per-subscription share of a 100-PTU shared deployment, and a stacked per-minute chart with unused capacity](docs/images/workbook-who-uses-deployment-mockup.png)
+![Illustrative mock-up of Section 1 showing Azure Portal Workbook parameters, PTU deployment summary table with PTU-hours and utilization bars, and average vs. peak utilization over 30 days](docs/images/workbook-ptu-deployments-monitoring-mockup.png)
+
+### 2. Hourly allocation by APIM subscription (full time range)
+
+**Section 2** breaks down the selected deployment(s) by APIM subscription over
+the full **Time range** at hourly grain — showing estimated average PTU, PTU
+share %, peak hourly PTU, estimated PTU-hours, calls, and tokens, plus a
+stacked hourly allocation chart. Notice how `sub-a` leads across the full 30
+days while the rightmost 24-hour slice (examined at 1-minute grain in Section
+3) has a different short-term leader.
+
+![Illustrative mock-up of Section 2 showing full-range 30-day subscription totals table and stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation-mockup.png)
+
+### 3. Who is using each PTU deployment (per-minute — last 24h)
+
+When workloads share one PTU deployment, **Section 3** zooms in at 1-minute
+grain (`PT1M`) over the last **Per-minute window (hours)** (default 24) to
+surface burst peaks without hitting Azure Monitor query limits. It shows each
+APIM subscription's share of PTU use, average and peak per-minute PTU, and peak
+as a % of the deployment next to the measured deployment total, with a stacked
+per-minute chart showing remaining unused headroom.
+
+![Illustrative mock-up of Section 3 showing the per-minute time-window callout, per-subscription share of a 100-PTU shared deployment, and a stacked per-minute chart with unused capacity headroom](docs/images/workbook-who-uses-deployment-mockup.png)
+
+### 4. Billed PTUs vs. peak per-minute (per-minute — last 24h)
+
+**Section 4** compares each subscription's estimated peak per-minute PTU
+against its billed PTU allocation (set via **Default billed PTUs** and
+per-subscription overrides), highlighting **Over**, **OK**, and **Under**
+status, minutes over billed, headroom (`billed - peak`), and a per-minute chart
+with dashed billed reference lines and shaded overage bursts.
+
+![Illustrative mock-up of Section 4 showing billed PTU parameters, Over/OK/Under status comparison table, and per-minute chart with dashed billed flat lines and shaded overage peak](docs/images/workbook-billed-vs-peak-mockup.png)
 
 ## Quick start
 
