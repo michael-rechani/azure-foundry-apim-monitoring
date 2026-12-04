@@ -39,21 +39,32 @@ that hosts the deployment, not a Foundry project or PTU reservation.
 APIM logs.
 
 The workbook displays its version at the top. The current release is
-[v1.2.0](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases/tag/v1.2.0);
+[v1.2.1](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases/tag/v1.2.1);
 see [releases](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases)
 for other versions. Existing saved workbooks do not update automatically.
 
 ## High-level monitoring architecture
 
-The workbook runs natively inside Azure Monitor with **Reader** permissions
-only — no custom exporters, scheduled jobs, or custom Log Analytics tables. It
-combines three native data feeds live in KQL: APIM diagnostic logs in Log
-Analytics (for subscription and token attribution), direct Azure Monitor
-metrics from each OpenAI or Foundry resource (for measured deployment PTU
-utilization at hourly and 1-minute grains), and Azure Resource Graph / ARM
-metadata (for resource discovery and deployment PTU capacity).
+The solution runs 100% natively on Azure Monitor and Azure Resource Manager —
+no Azure Functions, Event Hubs, custom Log Analytics tables, or metric
+exporters. Inside your Azure subscription, the saved Workbook
+(`Microsoft.Insights/workbooks`) correlates three native data sources live with
+least-privilege Microsoft Entra ID RBAC:
 
-![High-level Azure monitoring architecture showing Clients, APIM, Azure OpenAI or Foundry, Log Analytics Workspace, Azure Monitor Metrics, Azure Resource Graph and ARM, and the native Azure Monitor Workbook](docs/images/azure-monitoring-architecture.png)
+- **Log Analytics Workspace (`Microsoft.OperationalInsights/workspaces`):**
+  receives resource-specific APIM gateway and LLM diagnostic logs
+  (`ApiManagementGatewayLogs` and `ApiManagementGatewayLlmLog`) from one or
+  more **Azure API Management (`Microsoft.ApiManagement/service`)** instances
+  for subscription and token attribution.
+- **Azure Monitor Metrics (platform metrics store):** queried directly via ARM
+  for `Provisioned-managed Utilization V2` split by `ModelDeploymentName` on
+  each **Azure OpenAI / Microsoft Foundry (`Microsoft.CognitiveServices/accounts`)**
+  resource at hourly (`PT1H`) and 1-minute (`PT1M`) grains.
+- **Azure Resource Graph & ARM (`Microsoft.ResourceGraph`):** dynamically
+  discovers workspaces, APIM instances, model resources, and Provisioned
+  Throughput (`sku.capacity`) deployment metadata.
+
+![Azure monitoring architecture showing an Azure Subscription boundary containing Azure API Management, Azure OpenAI and Microsoft Foundry, Azure Monitor (Log Analytics Workspace, Azure Monitor Metrics, and Azure Monitor Workbook), Azure Resource Graph and ARM, and Microsoft Entra ID RBAC](docs/images/azure-monitoring-architecture.png)
 
 ## See it in action
 
@@ -62,13 +73,14 @@ rendered from the workbook or from real usage, and not a throughput guarantee.*
 
 ### Who is using each PTU deployment
 
-When clients share one PTU deployment, **Section 3** shows each subscription's
-share of PTU use, average and peak per-minute PTU, and peak as a % of the
-deployment, next to the measured deployment total, with explicit time-window
-labels and guidance right in the heading and callout. The chart stacks each
-subscription's estimated PTUs per minute, and unused capacity fills the rest.
+When workloads share one PTU deployment, **Section 3** shows each APIM
+subscription's share of PTU use, average and peak per-minute PTU, and peak as a
+% of the deployment, next to the measured deployment total, with explicit
+time-window labels and guidance right in the heading and callout. The chart
+stacks each subscription's estimated PTUs per minute, and unused capacity fills
+the rest.
 
-![Illustrative mock-up of Section 3 in v1.2.0 showing the per-minute time-window header and callout, per-subscription share of a shared PTU deployment, and a stacked per-minute chart with unused capacity](docs/images/workbook-who-uses-deployment-mockup.png)
+![Illustrative mock-up of Section 3 showing the per-minute time-window header and callout, per-subscription share of a 100-PTU shared deployment, and a stacked per-minute chart with unused capacity](docs/images/workbook-who-uses-deployment-mockup.png)
 
 ## Quick start
 
@@ -81,19 +93,19 @@ subscription's estimated PTUs per minute, and unused capacity fills the rest.
    not overwritten. Deploying the same version again to the same resource group
    updates that version's copy.
 
-   [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.0%2Fdeploy%2Fazuredeploy.json)
+   [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.1%2Fdeploy%2Fazuredeploy.json)
 
    Prefer to paste it yourself? Import
-   [`workbooks/PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.0/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
+   [`workbooks/PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.1/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
    into **Azure portal > Monitor > Workbooks > + New > Advanced editor**, apply
    the JSON, and save it in a resource group.
 3. Open the workbook and select the Log Analytics workspace, Azure OpenAI or
    Foundry resources, APIM instances, and time range.
 
-The workbook runs natively in Azure Workbooks. There is no customer-side
-script, exporter, scheduler, custom table, or deployment to install. It reads
-APIM logs and deployment metrics; saving the workbook creates the Workbook
-resource itself.
+The workbook runs natively in Azure Monitor Workbooks. There is no custom
+script, Azure Function, Event Hub, metric exporter, scheduler, or custom Log
+Analytics table to deploy. It only reads APIM logs and deployment metrics;
+saving the workbook creates the `Microsoft.Insights/workbooks` resource itself.
 
 ## Versioning
 
