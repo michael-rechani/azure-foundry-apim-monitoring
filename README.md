@@ -20,10 +20,11 @@ first workbook connects model resources and PTU deployments to APIM subscription
 - PTU-hours for the selected range: used and capacity per deployment, and an
   estimated total per subscription (average PTU in use x hours). Subscription
   totals only cover hours that could be safely allocated.
-
-- Peak per-minute PTU per subscription (estimated): the highest estimated PTU
-  in any single minute of the selected range, with the hourly peak kept as a
-  separate, relabeled column.
+- Clear time-window separation: **Sections 1 and 2** cover the full selected
+  **Time range** at hourly grain (including hourly average, peak hourly PTU,
+  PTU share %, and PTU-hours). **Sections 3 and 4** show **per-minute** detail
+  over the last **Per-minute window (hours)** (default 24) of the selected
+  range, with the active window displayed in each section heading and title.
 - Who uses each PTU deployment: for a shared deployment, each subscription's
   share of PTU use, average and peak per-minute PTU, and peak as a % of the
   deployment, next to the measured deployment total, plus a stacked per-minute
@@ -38,23 +39,36 @@ that hosts the deployment, not a Foundry project or PTU reservation.
 APIM logs.
 
 The workbook displays its version at the top. The current release is
-[v1.1.1](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases/tag/v1.1.1);
+[v1.2.0](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases/tag/v1.2.0);
 see [releases](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases)
 for other versions. Existing saved workbooks do not update automatically.
 
+## High-level monitoring architecture
+
+The workbook runs natively inside Azure Monitor with **Reader** permissions
+only — no custom exporters, scheduled jobs, or custom Log Analytics tables. It
+combines three native data feeds live in KQL: APIM diagnostic logs in Log
+Analytics (for subscription and token attribution), direct Azure Monitor
+metrics from each OpenAI or Foundry resource (for measured deployment PTU
+utilization at hourly and 1-minute grains), and Azure Resource Graph / ARM
+metadata (for resource discovery and deployment PTU capacity).
+
+![High-level Azure monitoring architecture showing Clients, APIM, Azure OpenAI or Foundry, Log Analytics Workspace, Azure Monitor Metrics, Azure Resource Graph and ARM, and the native Azure Monitor Workbook](docs/images/azure-monitoring-architecture.png)
+
 ## See it in action
 
-*Example data: These images are illustrative mock-ups with generated values, not
+*Example data: This image is an illustrative mock-up with generated values, not
 rendered from the workbook or from real usage, and not a throughput guarantee.*
 
 ### Who is using each PTU deployment
 
-New in v1.1.0. When clients share one PTU deployment, see each subscription's
+When clients share one PTU deployment, **Section 3** shows each subscription's
 share of PTU use, average and peak per-minute PTU, and peak as a % of the
-deployment, next to the measured deployment total. The chart stacks each
+deployment, next to the measured deployment total, with explicit time-window
+labels and guidance right in the heading and callout. The chart stacks each
 subscription's estimated PTUs per minute, and unused capacity fills the rest.
 
-![Illustrative mock-up of the per-subscription share of a shared PTU deployment, with a stacked per-minute chart and unused capacity](docs/images/workbook-who-uses-deployment-mockup.png)
+![Illustrative mock-up of Section 3 in v1.2.0 showing the per-minute time-window header and callout, per-subscription share of a shared PTU deployment, and a stacked per-minute chart with unused capacity](docs/images/workbook-who-uses-deployment-mockup.png)
 
 ## Quick start
 
@@ -67,10 +81,10 @@ subscription's estimated PTUs per minute, and unused capacity fills the rest.
    not overwritten. Deploying the same version again to the same resource group
    updates that version's copy.
 
-   [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.1.1%2Fdeploy%2Fazuredeploy.json)
+   [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.0%2Fdeploy%2Fazuredeploy.json)
 
    Prefer to paste it yourself? Import
-   [`workbooks/PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.1.1/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
+   [`workbooks/PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.0/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
    into **Azure portal > Monitor > Workbooks > + New > Advanced editor**, apply
    the JSON, and save it in a resource group.
 3. Open the workbook and select the Log Analytics workspace, Azure OpenAI or
@@ -125,12 +139,14 @@ consumption.
   The per-minute peak uses 1-minute utilization and APIM log timestamps (logged
   at request completion), so long or streaming calls can land in a neighboring
   minute. Minutes with utilization but no logged tokens appear under
-  `<unattributed>`. The per-minute peak can be below the hourly peak when the
-  per-minute window is shorter than the time range or token shares differ
-  between the hour and its minutes; the Note column says so.
-- The per-minute view covers the last **Per-minute window (hours)** (default
-  24) of the time range, to stay within query-size limits. Widen it
-  cautiously.
+  `(unattributed)`.
+- Sections 1 and 2 cover the full selected **Time range** at hourly grain.
+  Sections 3 and 4 cover the last **Per-minute window (hours)** (default 24)
+  of the time range at 1-minute resolution to stay within Azure Monitor's
+  query-size and chart point limits (1 MB Log Analytics query payload and
+  10,000 chart points). To inspect per-minute peaks for an earlier day, set
+  **Time range** to a **Custom** 24-hour window and leave **Per-minute window
+  (hours)** at `24`.
 - The workbook supports up to five Azure OpenAI or Foundry resources. Large
   inventories or long time ranges may encounter Azure Monitor query limits;
   dropdowns are limited to 1,000 items.
