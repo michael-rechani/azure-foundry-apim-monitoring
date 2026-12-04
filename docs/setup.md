@@ -57,7 +57,7 @@ expose this metric; do not assume every Foundry model or endpoint supports it.
 ## 3. Import and save the workbook
 
 **Easiest: one click.** Select
-[**Deploy to Azure (v1.1.1)**](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.1.1%2Fdeploy%2Fazuredeploy.json),
+[**Deploy to Azure (v1.2.0)**](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.0%2Fdeploy%2Fazuredeploy.json),
 choose a subscription and resource group, then **Review + create > Create**.
 Open it from **Monitor** > **Workbooks**. Each release deploys a new workbook
 named "PTU usage by APIM subscription (vX.Y.Z)", so earlier versions and
@@ -68,7 +68,7 @@ release later, use its deployment link.
 **Or paste it manually:**
 
 1. Open
-   [`PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.1.1/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
+   [`PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.0/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
    on GitHub and select **Copy raw file**, or open it in a text editor and
    copy **all** its contents.
 2. In the [Azure portal](https://portal.azure.com), open **Monitor** >
@@ -110,13 +110,16 @@ table to install.
 
 ### Peak per-minute PTU and billed PTUs
 
-- **Peak per-minute PTU (est.)** is the highest estimated PTU for the
-  subscription in any single minute. Each minute's measured deployment
-  utilization (1-minute maximum of Provisioned-managed Utilization V2 x PTU
-  capacity) is split by that minute's share of logged tokens. It is not an
-  average, total, or hourly figure. **Peak hourly PTU (est.)** is the older
-  hourly-grain peak and is kept for comparison.
-- **Section 3** shows who uses the PTU deployment selected in section 2. The
+- **Section 2** covers the full selected **Time range** at hourly grain
+  (estimated average PTU, PTU share %, **Peak hourly PTU (est.)**, PTU-hours,
+  calls, and tokens).
+- **Peak per-minute PTU (est.)** (in **Sections 3 and 4**) is the highest
+  estimated PTU for the subscription in any single minute. Each minute's
+  measured deployment utilization (1-minute maximum of Provisioned-managed
+  Utilization V2 x PTU capacity) is split by that minute's share of logged
+  tokens. It is not an average, total, or hourly figure.
+- **Section 3** shows who uses the PTU deployment selected in section 2, over
+  the per-minute window (default last 24 hours of the selected range). The
   first row is the measured deployment total. The other rows are estimates per
   subscription: share of PTU use, average PTU, peak per-minute PTU, and peak as
   a % of the deployment's PTUs. The chart stacks each subscription's estimated
@@ -132,10 +135,12 @@ table to install.
   exceeds billed, **OK** when it is at least the **'Under' below** % of
   billed (default 50), **Under** otherwise, and **n/a** when data is missing.
   Unavailable values show `n/a`, never 0.
-- The per-minute view covers the last **Per-minute window (hours)** of the
-  selected range (default 24 hours) to stay within query-size limits. To widen
-  it, increase that value gradually and shorten the **Time range** or select
-  fewer accounts if you see a query-size error.
+- Sections 3 and 4 cover the last **Per-minute window (hours)** of the
+  selected range (default 24 hours) to stay within Azure Monitor's query-size
+  and chart point limits (1 MB Log Analytics query payload and 10,000 chart
+  points). To inspect per-minute peaks for an earlier day, set **Time range**
+  at the top to a **Custom** 24-hour window and leave **Per-minute window
+  (hours)** at `24`.
 - To spot-check, open the account's **Monitoring** > **Metrics**, choose
   **Provisioned-managed Utilization V2**, set the time granularity to 1
   minute, aggregation Max, and filter by **ModelDeploymentName**. The
