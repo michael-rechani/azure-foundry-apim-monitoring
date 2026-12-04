@@ -1,55 +1,49 @@
 # Azure Foundry and APIM Monitoring
 
-Native Azure Monitor Workbooks for understanding Azure OpenAI and Microsoft
-Foundry model utilization alongside Azure API Management (APIM) traffic. The
-first workbook connects model resources and PTU deployments to APIM subscriptions.
+[![Release](https://img.shields.io/github/v/release/michael-rechani/azure-foundry-apim-monitoring?label=release)](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases/latest)
+[![Validate](https://github.com/michael-rechani/azure-foundry-apim-monitoring/actions/workflows/validate.yml/badge.svg)](https://github.com/michael-rechani/azure-foundry-apim-monitoring/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> Subscription PTU figures are estimates, not a billing report. Validate the
-> results in your environment before operational or financial use.
+Native Azure Monitor Workbooks for understanding **Azure OpenAI** and
+**Microsoft Foundry** Provisioned Throughput (PTU) utilization alongside
+**Azure API Management (APIM)** traffic — with no Azure Functions, Event Hubs,
+metric exporters, or custom Log Analytics tables.
 
-## Workbook
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.1%2Fdeploy%2Fazuredeploy.json)
 
-**PTU usage by APIM subscription** shows:
+[Setup guide](docs/setup.md) · [Architecture](#high-level-monitoring-architecture) · [Screenshots](#see-it-in-action) · [How to read the numbers](#how-to-read-the-numbers) · [Quick start](#quick-start) · [Limitations](#important-limitations)
 
-- Azure OpenAI or Foundry resource and deployment behind each APIM subscription,
-  when the backend URL or the APIM LLM log (deployment or model name) identifies them
-- Calls and tokens observed in APIM logs
-- Provisioned-managed deployment utilization from Azure Monitor metrics
-- Estimated average and peak PTU allocation by subscription, in a table and
-  chart
-- PTU-hours for the selected range: used and capacity per deployment, and an
-  estimated total per subscription (average PTU in use x hours). Subscription
-  totals only cover hours that could be safely allocated.
-- Clear time-window separation: **Sections 1 and 2** cover the full selected
-  **Time range** at hourly grain (including hourly average, peak hourly PTU,
-  PTU share %, and PTU-hours). **Sections 3 and 4** show **per-minute** detail
-  over the last **Per-minute window (hours)** (default 24) of the selected
-  range, with the active window displayed in each section heading and title.
-- Who uses each PTU deployment: for a shared deployment, each subscription's
-  share of PTU use, average and peak per-minute PTU, and peak as a % of the
-  deployment, next to the measured deployment total, plus a stacked per-minute
-  chart that shows unused capacity.
+> **Note:** Subscription PTU figures are **token-share estimates**, not a
+> billing report. Validate results in your environment before operational or
+> financial use.
 
-Select one or more Azure OpenAI or Foundry resources, every APIM instance
-serving the deployments, and a deployment to view its subscription breakdown.
-The combined view summarizes the selected deployments. Select the resource
-that hosts the deployment, not a Foundry project or PTU reservation.
+## What the workbook shows
 
-**[Set up the workbook](docs/setup.md)** to connect your model resources and
-APIM logs.
+**PTU usage by APIM subscription** ([v1.2.1](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases/tag/v1.2.1) · [all releases](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases)) connects your model deployments to APIM subscriptions across four sections:
 
-The workbook displays its version at the top. The current release is
-[v1.2.1](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases/tag/v1.2.1);
-see [releases](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases)
-for other versions. Existing saved workbooks do not update automatically.
+| Section | Question answered | Time window & grain | Measured vs. estimated |
+| --- | --- | --- | --- |
+| **1. PTU deployments & utilization** | How utilized is each PTU deployment (avg/peak %, PTU-hours used vs. capacity, calls, tokens)? | Full **Time range** (`PT1H`) | Deployment utilization **measured**; subscription split **estimated** |
+| **2. Hourly allocation by APIM subscription** | Over the full range, which subscriptions account for what share of PTU use and PTU-hours? | Full **Time range** (`PT1H`) | **Estimated** from logged token share |
+| **3. Who is using each PTU deployment** | During short bursts, who drove peak per-minute PTU use and how much capacity headroom remained? | Last **Per-minute window** (default `24h`, `PT1M`) | Top row **measured** deployment total; per-subscription rows **estimated** |
+| **4. Billed PTUs vs. peak per-minute** | How does each subscription's peak per-minute PTU compare against its billed PTU allocation (`Over` / `OK` / `Under`)? | Last **Per-minute window** (default `24h`, `PT1M`) | **Estimated** peak vs. user-entered billed PTUs |
+
+Select up to five Azure OpenAI or Foundry **resources** (not a Foundry project
+or PTU reservation) and every APIM instance serving their deployments. Existing
+saved workbooks do not update automatically — see the [setup guide](docs/setup.md)
+for prerequisites and upgrades.
+
+## How to read the numbers
+
+- **Share % vs. PTUs:** Percentage columns (`Estimated PTU share %`, `Share of PTU use (%)`) show each subscription's **percentage share of consumed PTUs** (summing to 100% with `(unattributed)`), **not** raw PTU counts. Read `Estimated avg PTU`, `Peak hourly PTU`, or `Peak per-minute PTU` for actual PTU values.
+- **Average vs. burst peaks:** A subscription can average under 1 PTU over 30 days while spiking much higher during a single busy minute.
+- **Full range vs. last 24h:** Sections 1–2 cover the full selected **Time range** at hourly grain; Sections 3–4 default to the **last 24 hours** at 1-minute grain so queries stay within Azure Monitor payload and chart limits. Because the windows differ, the 30-day leader in Section 2 can differ from the 24-hour leader in Section 3. To inspect an earlier day at 1-minute grain, set **Time range** to a **Custom** 24-hour window and leave **Per-minute window (hours)** at `24`.
 
 ## High-level monitoring architecture
 
-The solution runs 100% natively on Azure Monitor and Azure Resource Manager —
-no Azure Functions, Event Hubs, custom Log Analytics tables, or metric
-exporters. Inside your Azure subscription, the saved Workbook
-(`Microsoft.Insights/workbooks`) correlates three native data sources live with
-least-privilege Microsoft Entra ID RBAC:
+Inside your Azure subscription, the saved Workbook (`Microsoft.Insights/workbooks`)
+correlates three native Azure data sources live under least-privilege Microsoft
+Entra ID Reader permissions:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/azure-monitoring-architecture-dark.svg">
@@ -57,172 +51,93 @@ least-privilege Microsoft Entra ID RBAC:
   <img alt="Azure monitoring architecture showing an Azure Subscription boundary containing Azure API Management, Azure OpenAI and Microsoft Foundry, Azure Monitor (Log Analytics Workspace, Azure Monitor Metrics, and Azure Monitor Workbook), Azure Resource Graph and ARM, and Microsoft Entra ID RBAC" src="docs/images/azure-monitoring-architecture.svg">
 </picture>
 
-1. **Client traffic through APIM:** AI clients send requests using APIM
-   subscription keys to one or more **Azure API Management
-   (`Microsoft.ApiManagement/service`)** instances, which route inference calls
-   to Provisioned Throughput (PTU) deployments on **Azure OpenAI / Microsoft
-   Foundry (`Microsoft.CognitiveServices/accounts`)**.
-2. **APIM diagnostic logs → Log Analytics:** Diagnostic settings stream
-   resource-specific gateway and LLM logs (`ApiManagementGatewayLogs` and
-   `ApiManagementGatewayLlmLog` at 100% sampling, without prompt/completion
-   bodies) into a **Log Analytics Workspace
-   (`Microsoft.OperationalInsights/workspaces`)**.
-3. **Platform utilization metrics:** Each Azure OpenAI / Foundry resource
-   natively emits `Provisioned-managed Utilization V2` split by
-   `ModelDeploymentName` directly to **Azure Monitor Metrics** (no Foundry
-   diagnostic setting or custom exporter required).
-4. **Live KQL token-share queries:** The **Azure Monitor Workbook**
-   (`Microsoft.Insights/workbooks`) queries Log Analytics to compute each APIM
-   subscription's share of logged tokens per deployment and time bucket.
-5. **Live platform metric reads:** The Workbook reads
-   `Provisioned-managed Utilization V2` directly via ARM at hourly (`PT1H`)
-   grain for Sections 1–2 and 1-minute (`PT1M`) grain for Sections 3–4, then
-   allocates measured utilization by logged token share.
-6. **Dynamic discovery & read-only RBAC:** **Azure Resource Graph & ARM**
-   discover workspaces, APIM instances, model accounts, and deployment
-   `sku.capacity` metadata live under the viewer's **Microsoft Entra ID**
-   Reader permissions.
+1. **Client traffic through APIM:** AI clients call one or more **Azure API Management** (`Microsoft.ApiManagement/service`) instances with subscription keys, routing inference traffic to PTU deployments on **Azure OpenAI / Microsoft Foundry** (`Microsoft.CognitiveServices/accounts`).
+2. **APIM diagnostic logs → Log Analytics:** Diagnostic settings stream resource-specific `ApiManagementGatewayLogs` and `ApiManagementGatewayLlmLog` (100% sampling; prompt/completion bodies not required) to a **Log Analytics Workspace** (`Microsoft.OperationalInsights/workspaces`).
+3. **Platform utilization metrics:** Each Azure OpenAI / Foundry resource natively emits `Provisioned-managed Utilization V2` split by `ModelDeploymentName` to **Azure Monitor Metrics** (no Foundry diagnostic setting required).
+4. **Live KQL token-share queries:** The **Azure Monitor Workbook** queries Log Analytics to compute each APIM subscription's share of logged tokens per deployment and time bucket.
+5. **Live platform metric reads:** The Workbook reads `Provisioned-managed Utilization V2` via ARM (`PT1H` for Sections 1–2; `PT1M` for Sections 3–4) and allocates measured deployment utilization by logged token share.
+6. **Dynamic discovery & RBAC:** **Azure Resource Graph & ARM** discover workspaces, APIM instances, model accounts, and deployment `sku.capacity` live under the viewer's **Microsoft Entra ID** Reader access.
 
 ## See it in action
 
-*Example data: These images are illustrative Azure Monitor Workbook mock-ups
-using generated example resources (`example-foundry-eastus`,
-`example-ptu-deployment`, `example-ptu-secondary`, `sub-a`–`sub-d`), not
-captured from a real environment and not a throughput guarantee.*
+*Illustrative Azure Monitor Workbook mock-ups using generated example resources
+(`example-foundry-eastus`, `example-ptu-deployment`, `example-ptu-secondary`,
+`sub-a`–`sub-d`) — not captured from a real environment and not a throughput
+guarantee.*
 
 ### 1. PTU deployments & utilization (full time range)
 
-**Section 1** summarizes every selected PTU deployment across the full
-**Time range** at hourly grain (`PT1H`) — measured average and peak
-utilization %, average PTU in use (allocated vs. unattributed), PTU-hours used
-vs. capacity, calls, and tokens — alongside the average and peak utilization
-trend chart. Click any deployment row to filter the subscription breakdown
-below.
+Summarizes every selected PTU deployment over the full **Time range** (`PT1H`)
+— measured average/peak utilization %, average PTU in use, PTU-hours used vs.
+capacity, calls, and tokens. Click any deployment row to filter Sections 2–3.
 
 ![Illustrative mock-up of Section 1 showing Azure Portal Workbook parameters, PTU deployment summary table with PTU-hours and utilization bars, and average vs. peak utilization over 30 days](docs/images/workbook-ptu-deployments-monitoring-mockup.png)
 
-### 2. Hourly allocation by APIM subscription (full time range)
-
-**Section 2** breaks down the selected deployment(s) by APIM subscription over
-the full **Time range** at hourly grain — showing estimated average PTU, PTU
-share %, peak hourly PTU, estimated PTU-hours, calls, and tokens, plus a
-stacked hourly allocation chart. Notice how `sub-a` leads across the full 30
-days while the rightmost 24-hour slice (examined at 1-minute grain in Section
-3) has a different short-term leader.
-
-![Illustrative mock-up of Section 2 showing full-range 30-day subscription totals table and stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation-mockup.png)
-
 ### 3. Who is using each PTU deployment (per-minute — last 24h)
 
-When workloads share one PTU deployment, **Section 3** zooms in at 1-minute
-grain (`PT1M`) over the last **Per-minute window (hours)** (default 24) to
-surface burst peaks without hitting Azure Monitor query limits. It shows each
-APIM subscription's share of PTU use, average and peak per-minute PTU, and peak
-as a % of the deployment next to the measured deployment total, with a stacked
-per-minute chart showing remaining unused headroom.
+Zooms in at 1-minute grain (`PT1M`) over the last **Per-minute window (hours)**
+(default 24) for a shared deployment — showing each subscription's share,
+average and peak per-minute PTU, peak % of deployment, and remaining unused
+capacity headroom next to the measured deployment total.
 
 ![Illustrative mock-up of Section 3 showing the per-minute time-window callout, per-subscription share of a 100-PTU shared deployment, and a stacked per-minute chart with unused capacity headroom](docs/images/workbook-who-uses-deployment-mockup.png)
 
-### 4. Billed PTUs vs. peak per-minute (per-minute — last 24h)
+<details>
+<summary><strong>View Section 2 mock-up — Hourly allocation by APIM subscription (full time range)</strong></summary>
 
-**Section 4** compares each subscription's estimated peak per-minute PTU
-against its billed PTU allocation (set via **Default billed PTUs** and
-per-subscription overrides), highlighting **Over**, **OK**, and **Under**
-status, minutes over billed, headroom (`billed - peak`), and a per-minute chart
-with dashed billed reference lines and shaded overage bursts.
+Breaks down the selected deployment(s) by APIM subscription across the full **Time range** at hourly grain (estimated avg PTU, share %, peak hourly PTU, estimated PTU-hours, calls, and tokens). Notice how `sub-a` leads over 30 days while the rightmost 24-hour slice (examined at 1-minute grain in Section 3) has a different short-term leader.
+
+![Illustrative mock-up of Section 2 showing full-range 30-day subscription totals table and stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation-mockup.png)
+
+</details>
+
+<details>
+<summary><strong>View Section 4 mock-up — Billed PTUs vs. peak per-minute (last 24h)</strong></summary>
+
+Compares each subscription's estimated peak per-minute PTU against its billed PTU allocation (**Default billed PTUs** plus per-subscription overrides), highlighting **Over**, **OK**, and **Under** status, minutes over billed, headroom (`billed - peak`), and dashed billed reference lines with shaded overage bursts.
 
 ![Illustrative mock-up of Section 4 showing billed PTU parameters, Over/OK/Under status comparison table, and per-minute chart with dashed billed flat lines and shaded overage peak](docs/images/workbook-billed-vs-peak-mockup.png)
 
+</details>
+
 ## Quick start
 
-1. Follow the [setup guide](docs/setup.md) to verify APIM logging, deployment
-   metrics, and access.
-2. Click **Deploy to Azure**, pick a subscription and resource group, and select
-   **Review + create > Create**. This only saves the workbook; it does not touch
-   APIM, Azure OpenAI, or Foundry resources. Each release deploys a new workbook
-   named "PTU usage by APIM subscription (vX.Y.Z)", so your existing copies are
-   not overwritten. Deploying the same version again to the same resource group
-   updates that version's copy.
-
-   [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.1%2Fdeploy%2Fazuredeploy.json)
-
-   Prefer to paste it yourself? Import
-   [`workbooks/PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.1/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
-   into **Azure portal > Monitor > Workbooks > + New > Advanced editor**, apply
-   the JSON, and save it in a resource group.
-3. Open the workbook and select the Log Analytics workspace, Azure OpenAI or
-   Foundry resources, APIM instances, and time range.
-
-The workbook runs natively in Azure Monitor Workbooks. There is no custom
-script, Azure Function, Event Hub, metric exporter, scheduler, or custom Log
-Analytics table to deploy. It only reads APIM logs and deployment metrics;
-saving the workbook creates the `Microsoft.Insights/workbooks` resource itself.
-
-## Versioning
-
-Each release is tagged and has a versioned deployment link. To prepare a new
-release, update the workbook's displayed version and the versioned links in
-this README and the setup guide, then run `python tools/build_arm_template.py`
-and tag the resulting commit. Include a deployment link in the release notes.
-Each release's link creates its own workbook named with that version, so a
-newer release does not overwrite an older copy.
+1. **Check prerequisites** in the [setup guide](docs/setup.md) (APIM gateway + LLM diagnostic logs at 100% sampling, `Provisioned-managed Utilization V2` metric, and read access + Monitoring Contributor to save).
+2. **Deploy the workbook** using the **Deploy to Azure** button at the top of this page. Saving creates only the `Microsoft.Insights/workbooks` resource (`PTU usage by APIM subscription (v1.2.1)`) and does not touch APIM, Azure OpenAI, or Foundry resources; each release uses a versioned name so older copies stay intact, and redeploying the same version updates that copy.
+   - *Manual paste option:* Import [`workbooks/PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.1/workbooks/PTU-usage-by-APIM-subscription.workbook.json) in **Azure portal > Monitor > Workbooks > + New > Advanced editor** and save.
+3. **Open and select resources:** pick your Log Analytics workspace, Azure OpenAI / Foundry resources, APIM instances, and time range, then inspect **Data check** before sharing numbers.
 
 ## How the estimate works
 
 Azure Monitor reports utilization per deployment, not per APIM subscription.
-For each deployment and time bucket, this workbook allocates measured
-utilization to APIM subscriptions according to their share of logged tokens.
-This is an estimate, not a direct measurement of each subscription's capacity
-consumption.
+For each deployment and time bucket, the workbook allocates measured
+utilization across APIM subscriptions in proportion to their share of logged
+tokens.
 
 ## Important limitations
 
-- Direct, unlogged, or incompletely sampled traffic can distort the
-  token-share allocation. Include every APIM instance serving the selected
-  deployments and review the workbook's **Data check** section. Unsafe buckets
-  are excluded, so estimates may cover less than the selected time range.
-- Historical capacity and deployment-change completion times cannot be
-  reliably reconstructed. Do not rely on estimates around deployment changes
-  or deleted deployments without independent verification.
-- The provisioned deployment must expose the Azure Monitor
-  **Provisioned-managed Utilization V2** metric. Not every Foundry model or
-  endpoint is verified to support this workbook.
-- The backend URL must identify a selected model resource, and either the URL
-  or the APIM LLM log (deployment or model name) must identify the deployment.
-  Foundry agent routes have no deployment in the URL, so they rely on the LLM
-  log. Proxies, custom backends, and rewritten paths may not be identifiable.
-- LLM log rows with no deployment, model, or tokens (for example speech or file
-  APIs) are ignored. If no more than 5% of an hourly bucket's calls lack token
-  usage, the bucket is allocated using the tokens that were logged; above 5% it
-  is not allocated.
-- APIM subscription IDs may not be customer names; map them separately if
-  needed.
-- Per-subscription PTUs are estimates: the deployment's measured utilization
-  is split by token share, and token share is not the same as capacity use.
-  The per-minute peak uses 1-minute utilization and APIM log timestamps (logged
-  at request completion), so long or streaming calls can land in a neighboring
-  minute. Minutes with utilization but no logged tokens appear under
-  `(unattributed)`.
-- Sections 1 and 2 cover the full selected **Time range** at hourly grain.
-  Sections 3 and 4 cover the last **Per-minute window (hours)** (default 24)
-  of the time range at 1-minute resolution to stay within Azure Monitor's
-  query-size and chart point limits (1 MB Log Analytics query payload and
-  10,000 chart points). To inspect per-minute peaks for an earlier day, set
-  **Time range** to a **Custom** 24-hour window and leave **Per-minute window
-  (hours)** at `24`.
-- The workbook supports up to five Azure OpenAI or Foundry resources. Large
-  inventories or long time ranges may encounter Azure Monitor query limits;
-  dropdowns are limited to 1,000 items.
+- **Attribution & accuracy:**
+  - Token share is an estimate, not a direct measurement of capacity use. Direct, unlogged, or incompletely sampled traffic can skew splits — include every APIM instance serving the deployment and review **Data check** (hourly buckets missing > 5% of token usage or failing safety checks are excluded).
+  - The backend URL must identify a selected model resource, and either the URL or APIM LLM log (`DeploymentName` / `ModelName`) must identify the deployment. Foundry agent routes rely on the LLM log; proxies, custom backends, or rewritten paths may show as `<unmapped>`. LLM rows with no deployment, model, or tokens (e.g., speech or file APIs) are ignored.
+  - APIM logs are stamped at request completion, so long or streaming calls can land in a neighboring minute; minutes with utilization but no logged tokens appear under `(unattributed)`. APIM subscription IDs may not be friendly customer names.
+- **Time windows & Azure limits:**
+  - Sections 3–4 default to the last 24 hours at 1-minute grain to stay within Azure Monitor's 1 MB Log Analytics query payload and 10,000 chart-point limits (use a **Custom** 24-hour **Time range** to inspect earlier days).
+  - Supports up to five Azure OpenAI or Foundry resources; workbook dropdowns are limited to 1,000 items.
+- **Scope & deployment changes:**
+  - Deployments must expose **Provisioned-managed Utilization V2**; not every Foundry model or endpoint is verified.
+  - Historical capacity and deployment-change completion times cannot be reliably reconstructed — verify independently around scaling events or deleted deployments.
 
-## Data handling
+## Repository layout
 
-The workbook only reads Azure Monitor metrics and Log Analytics data, and
-needs Reader access. This repository is public: do not commit or post customer
-data, IDs, keys, or screenshots from a real environment. See
-[SECURITY.md](SECURITY.md).
+| Path | Contents |
+| --- | --- |
+| `workbooks/` | Source Azure Monitor Workbook JSON (`PTU-usage-by-APIM-subscription.workbook.json`) |
+| `deploy/` | Generated ARM template (`azuredeploy.json`) used by **Deploy to Azure** |
+| `tools/` | `build_arm_template.py` script that rebuilds `deploy/azuredeploy.json` from the workbook |
+| `docs/` | [Setup & validation guide](docs/setup.md) and [architecture diagram pipeline](docs/images/README.md) |
 
-## Support and license
+## Data handling, contributing, and license
 
-This is a community sample, not a Microsoft-supported product. Report problems
-or request changes by [opening a GitHub issue](https://github.com/michael-rechani/azure-foundry-apim-monitoring/issues). Released under
-the [MIT License](LICENSE).
+- **Read-only & public-safe:** The workbook only reads Azure Monitor metrics and Log Analytics logs. Never commit or post customer data, IDs, keys, or real screenshots — see [SECURITY.md](SECURITY.md).
+- **Contributing & releases:** See [CONTRIBUTING.md](CONTRIBUTING.md) for workbook edits, ARM template builds, SVG compilation, and release steps.
+- **Support & license:** Community sample, not a Microsoft-supported product. Report issues or suggest changes via [GitHub Issues](https://github.com/michael-rechani/azure-foundry-apim-monitoring/issues). Released under the [MIT License](LICENSE).
