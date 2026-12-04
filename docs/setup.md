@@ -3,6 +3,9 @@
 This workbook shows the Azure OpenAI or Foundry resource and deployment behind
 each APIM subscription and estimates that subscription's share of PTU use.
 **Validate the results in your environment before operational or financial use.**
+See the [high-level monitoring architecture diagram](../README.md#high-level-monitoring-architecture)
+for an overview of how APIM logs, Azure Monitor metrics, Resource Graph, and
+the workbook connect.
 
 **You need:** the accompanying
 [`PTU-usage-by-APIM-subscription.workbook.json`](../workbooks/PTU-usage-by-APIM-subscription.workbook.json)

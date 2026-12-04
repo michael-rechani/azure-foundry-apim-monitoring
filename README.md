@@ -43,19 +43,32 @@ The workbook displays its version at the top. The current release is
 see [releases](https://github.com/michael-rechani/azure-foundry-apim-monitoring/releases)
 for other versions. Existing saved workbooks do not update automatically.
 
+## High-level monitoring architecture
+
+The workbook runs natively inside Azure Monitor with **Reader** permissions
+only — no custom exporters, scheduled jobs, or custom Log Analytics tables. It
+combines three native data feeds live in KQL: APIM diagnostic logs in Log
+Analytics (for subscription and token attribution), direct Azure Monitor
+metrics from each OpenAI or Foundry resource (for measured deployment PTU
+utilization at hourly and 1-minute grains), and Azure Resource Graph / ARM
+metadata (for resource discovery and deployment PTU capacity).
+
+![High-level Azure monitoring architecture showing Clients, APIM, Azure OpenAI or Foundry, Log Analytics Workspace, Azure Monitor Metrics, Azure Resource Graph and ARM, and the native Azure Monitor Workbook](docs/images/azure-monitoring-architecture.png)
+
 ## See it in action
 
-*Example data: These images are illustrative mock-ups with generated values, not
+*Example data: This image is an illustrative mock-up with generated values, not
 rendered from the workbook or from real usage, and not a throughput guarantee.*
 
 ### Who is using each PTU deployment
 
-New in v1.1.0. When clients share one PTU deployment, see each subscription's
+When clients share one PTU deployment, **Section 3** shows each subscription's
 share of PTU use, average and peak per-minute PTU, and peak as a % of the
-deployment, next to the measured deployment total. The chart stacks each
+deployment, next to the measured deployment total, with explicit time-window
+labels and guidance right in the heading and callout. The chart stacks each
 subscription's estimated PTUs per minute, and unused capacity fills the rest.
 
-![Illustrative mock-up of the per-subscription share of a shared PTU deployment, with a stacked per-minute chart and unused capacity](docs/images/workbook-who-uses-deployment-mockup.png)
+![Illustrative mock-up of Section 3 in v1.2.0 showing the per-minute time-window header and callout, per-subscription share of a shared PTU deployment, and a stacked per-minute chart with unused capacity](docs/images/workbook-who-uses-deployment-mockup.png)
 
 ## Quick start
 
