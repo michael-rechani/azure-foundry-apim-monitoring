@@ -17,7 +17,7 @@ requests, commits, or screenshots:
   customer
 - Screenshots or exported workbook data from a customer environment
 
-Use placeholder names such as `customer-a` instead.
+Use placeholder names such as `sub-a` instead.
 
 ## Scope
 
