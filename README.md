@@ -35,7 +35,7 @@ for prerequisites and upgrades.
 
 ## How to read the numbers
 
-- **Reading "X of Y PTUs":** Sections 2 and 3 place each subscription's estimated PTU (`Estimated avg PTU`, `Peak hourly PTU (est.)`, or `Peak per-minute PTU (est.)`) right next to **Deployment PTUs** (provisioned capacity) and a **`(deployment total, measured)`** top row, with the selected deployment's capacity shown in the **PTU deployment** picker and section headers.
+- **Reading "X of Y PTUs":** Sections 2 and 3 place each subscription's estimated PTU (`Estimated avg PTU` in Section 2; `Peak per-minute PTU (est.)` in Section 3) right next to **Deployment PTUs** (provisioned capacity) and a **`(deployment total, measured)`** top row, with the selected deployment's capacity shown in the **PTU deployment** picker and section headers.
 - **`% of capacity` vs. `Share of usage %`:** `Avg % of capacity` (Section 2) and `Peak % of capacity` (Section 3) divide a subscription's estimated PTUs by **Deployment PTUs** (provisioned capacity). `Share of usage %` divides by **total PTUs actually consumed** (summing to 100% with `(unattributed)`) — not raw PTU counts.
 - **Average vs. burst peaks:** A subscription can average under 1 PTU over 30 days while spiking much higher during a single busy minute.
 - **Full range vs. last 24h:** Sections 1–2 cover the full selected **Time range** at hourly grain; Sections 3–4 default to the **last 24 hours** at 1-minute grain so queries stay within Azure Monitor payload and chart limits. Because the windows differ, the 30-day leader in Section 2 can differ from the 24-hour leader in Section 3. To inspect an earlier day at 1-minute grain, set **Time range** to a **Custom** 24-hour window and leave **Per-minute window (hours)** at `24`.
@@ -88,7 +88,7 @@ stacked headroom chart.
 <details>
 <summary><strong>View Section 2 mock-up — Hourly allocation by APIM subscription (full time range)</strong></summary>
 
-Breaks down the selected deployment(s) by APIM subscription across the full **Time range** at hourly grain — with a `(deployment total, measured)` top row, estimated avg and peak hourly PTU alongside **Deployment PTUs**, **Avg % of capacity**, **Share of usage %**, estimated PTU-hours, calls, and tokens. Notice how `sub-a` leads over 30 days while the rightmost 24-hour slice (examined at 1-minute grain in Section 3) has a different short-term leader.
+Breaks down the selected deployment(s) by APIM subscription across the full **Time range** at hourly grain — with a `(deployment total, measured)` top row, **Estimated avg PTU** alongside **Deployment PTUs**, **Avg % of capacity**, **Share of usage %**, **Peak hourly PTU (est.)**, estimated PTU-hours, calls, and tokens. Notice how `sub-a` leads over 30 days while the rightmost 24-hour slice (examined at 1-minute grain in Section 3) has a different short-term leader.
 
 ![Illustrative mock-up of Section 2 showing full-range 30-day subscription totals table with measured total row, Deployment PTUs, Avg % of capacity, and Share of usage %, plus stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation-mockup.png)
 

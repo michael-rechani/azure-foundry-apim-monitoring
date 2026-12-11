@@ -113,8 +113,8 @@ table to install.
 ### Peak per-minute PTU and billed PTUs
 
 - **Reading "X of Y PTUs" (`% of capacity` vs. `Share of usage %`):** Sections
-  2 and 3 place each subscription's estimated PTU (`Estimated avg PTU`,
-  `Peak hourly PTU (est.)`, or `Peak per-minute PTU (est.)`) next to
+  2 and 3 place each subscription's estimated PTU (`Estimated avg PTU` in
+  Section 2; `Peak per-minute PTU (est.)` in Section 3) right next to
   **Deployment PTUs** (provisioned capacity) and a
   **`(deployment total, measured)`** top row. `Avg % of capacity` (Section 2)
   and `Peak % of capacity` (Section 3) divide estimated PTUs by **Deployment
@@ -122,9 +122,9 @@ table to install.
   (adding up to 100% with `(unattributed)`), not raw PTU counts.
 - **Section 2** covers the full selected **Time range** at hourly grain. In
   **Subscription totals**, the first row is the measured deployment total; the
-  other rows show estimated average PTU, **Peak hourly PTU (est.)**,
-  **Deployment PTUs**, **Avg % of capacity**, **Share of usage %**, PTU-hours,
-  calls, and tokens.
+  other rows show estimated average PTU, **Deployment PTUs**,
+  **Avg % of capacity**, **Share of usage %**, **Peak hourly PTU (est.)**,
+  PTU-hours, calls, and tokens.
 - **Peak per-minute PTU (est.)** (in **Sections 3 and 4**) is the highest
   estimated PTU for the subscription in any single minute. Each minute's
   measured deployment utilization (1-minute maximum of Provisioned-managed
