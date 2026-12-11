@@ -58,7 +58,7 @@ expose this metric; do not assume every Foundry model or endpoint supports it.
 ## 3. Import and save the workbook
 
 **Easiest: one click.** Select
-[**Deploy to Azure (v1.2.1)**](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.1%2Fdeploy%2Fazuredeploy.json),
+[**Deploy to Azure (v1.2.2)**](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.2%2Fdeploy%2Fazuredeploy.json),
 choose a subscription and resource group, then **Review + create > Create**.
 Open it from **Monitor** > **Workbooks**. Each release deploys a new workbook
 named "PTU usage by APIM subscription (vX.Y.Z)", so earlier versions and
@@ -69,7 +69,7 @@ release later, use its deployment link.
 **Or paste it manually:**
 
 1. Open
-   [`PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.1/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
+   [`PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.2/workbooks/PTU-usage-by-APIM-subscription.workbook.json)
    on GitHub and select **Copy raw file**, or open it in a text editor and
    copy **all** its contents.
 2. In the [Azure portal](https://portal.azure.com), open **Monitor** >
@@ -98,10 +98,11 @@ table to install.
 3. Choose a **Time range** with at least one completed UTC hour after the
    deployments finished provisioning or changing. Start with **Time grain** =
    **1 hour** and **Output token weight** = **1**.
-4. Choose a specific account and deployment under **PTU deployment**, or
-   **All deployments (combined)**. The breakdown shows the model resource,
-   deployment, APIM subscription, calls, tokens, and estimated PTU. The chart
-   and subscription totals follow the deployment selection.
+4. Choose a specific account and deployment under **PTU deployment** (each
+   option shows its provisioned PTUs), or **All deployments (<N> PTUs)**. The
+   breakdown shows the model resource, deployment, APIM subscription, estimated
+   PTU alongside **Deployment PTUs**, calls, and tokens. The chart and
+   subscription totals follow the deployment selection.
 5. Open **Data check** and review any warnings before using the numbers. If
    data is missing, check the selected resources, permissions, APIM logs, and
    metric availability; allow time for new logs and metrics to arrive.
@@ -111,14 +112,19 @@ table to install.
 
 ### Peak per-minute PTU and billed PTUs
 
-- **Share % vs. PTUs:** Percentage columns (`Estimated PTU share %` in Section 2
-  and `Share of PTU use (%)` in Section 3) show each subscription's percentage
-  share of consumed PTUs (adding up to 100% with `(unattributed)`), not raw
-  PTU counts. Use `Estimated avg PTU`, `Peak hourly PTU (est.)`, and
-  `Peak per-minute PTU (est.)` for actual PTU values.
-- **Section 2** covers the full selected **Time range** at hourly grain
-  (estimated average PTU, PTU share %, **Peak hourly PTU (est.)**, PTU-hours,
-  calls, and tokens).
+- **Reading "X of Y PTUs" (`% of capacity` vs. `Share of usage %`):** Sections
+  2 and 3 place each subscription's estimated PTU (`Estimated avg PTU`,
+  `Peak hourly PTU (est.)`, or `Peak per-minute PTU (est.)`) next to
+  **Deployment PTUs** (provisioned capacity) and a
+  **`(deployment total, measured)`** top row. `Avg % of capacity` (Section 2)
+  and `Peak % of capacity` (Section 3) divide estimated PTUs by **Deployment
+  PTUs**. `Share of usage %` divides by **total PTUs actually consumed**
+  (adding up to 100% with `(unattributed)`), not raw PTU counts.
+- **Section 2** covers the full selected **Time range** at hourly grain. In
+  **Subscription totals**, the first row is the measured deployment total; the
+  other rows show estimated average PTU, **Peak hourly PTU (est.)**,
+  **Deployment PTUs**, **Avg % of capacity**, **Share of usage %**, PTU-hours,
+  calls, and tokens.
 - **Peak per-minute PTU (est.)** (in **Sections 3 and 4**) is the highest
   estimated PTU for the subscription in any single minute. Each minute's
   measured deployment utilization (1-minute maximum of Provisioned-managed
@@ -127,11 +133,11 @@ table to install.
 - **Section 3** shows who uses the PTU deployment selected in section 2, over
   the per-minute window (default last 24 hours of the selected range). The
   first row is the measured deployment total. The other rows are estimates per
-  subscription: share of PTU use, average PTU, peak per-minute PTU, and peak as
-  a % of the deployment's PTUs. The chart stacks each subscription's estimated
-  PTUs per minute, and **Unused capacity** fills the rest, so the top of the
-  stack equals the deployment's PTUs. It follows the **PTU deployment**
-  selection.
+  subscription: average PTU, peak per-minute PTU, **Deployment PTUs**,
+  **Peak % of capacity**, and **Share of usage %**. The chart stacks each
+  subscription's estimated PTUs per minute, and **Unused capacity** fills the
+  rest, so the top of the stack equals the deployment's PTUs. It follows the
+  **PTU deployment** selection.
 - In **Default billed PTUs (every client)**, enter the PTUs each client
   purchased (for example `50`). Use **Billed PTU overrides per APIM
   subscription** for exceptions, as comma-separated `subscription=PTUs` pairs
