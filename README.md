@@ -61,11 +61,6 @@ Entra ID Reader permissions:
 
 ## See it in action
 
-*Illustrative Azure Monitor Workbook mock-ups using generated example resources
-(`example-foundry-eastus`, `example-ptu-deployment`, `example-ptu-secondary`,
-`sub-a`–`sub-d`) — not captured from a real environment and not a throughput
-guarantee.*
-
 ### 1. PTU deployments & utilization (full time range)
 
 Summarizes every selected PTU deployment over the full **Time range** (`PT1H`)
@@ -73,7 +68,7 @@ Summarizes every selected PTU deployment over the full **Time range** (`PT1H`)
 capacity, calls, and tokens. Use the **PTU deployment** dropdown to filter
 Sections 2–3.
 
-![Illustrative mock-up of Section 1 showing Azure Portal Workbook parameters, PTU deployment summary table with PTU-hours and utilization bars, and average vs. peak utilization over 30 days](docs/images/workbook-ptu-deployments-monitoring-mockup.png)
+![Section 1 showing Azure Portal Workbook parameters, PTU deployment summary table with PTU-hours and utilization bars, and average vs. peak utilization over 30 days](docs/images/workbook-ptu-deployments-monitoring.png)
 
 ### 3. Who is using each PTU deployment (per-minute — last 24h)
 
@@ -83,23 +78,23 @@ peak per-minute PTU right next to **Deployment PTUs**, **Peak % of capacity**,
 and **Share of usage %**, below the measured deployment total row and above the
 stacked headroom chart.
 
-![Illustrative mock-up of Section 3 showing the per-minute time-window callout, per-subscription peak PTUs against Deployment PTUs with Peak % of capacity and Share of usage %, and a stacked per-minute chart with unused capacity headroom](docs/images/workbook-who-uses-deployment-mockup.png)
+![Section 3 showing the per-minute time-window callout, per-subscription peak PTUs against Deployment PTUs with Peak % of capacity and Share of usage %, and a stacked per-minute chart with unused capacity headroom](docs/images/workbook-who-uses-deployment.png)
 
 <details>
-<summary><strong>View Section 2 mock-up — Hourly allocation by APIM subscription (full time range)</strong></summary>
+<summary><strong>View Section 2 — Hourly allocation by APIM subscription (full time range)</strong></summary>
 
 Breaks down the selected deployment(s) by APIM subscription across the full **Time range** at hourly grain — with a `(deployment total, measured)` top row, **Estimated avg PTU** alongside **Deployment PTUs**, **Avg % of capacity**, **Share of usage %**, **Peak hourly PTU (est.)**, estimated PTU-hours, calls, and tokens. Notice how `sub-a` leads over 30 days while the rightmost 24-hour slice (examined at 1-minute grain in Section 3) has a different short-term leader.
 
-![Illustrative mock-up of Section 2 showing full-range 30-day subscription totals table with measured total row, Deployment PTUs, Avg % of capacity, and Share of usage %, plus stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation-mockup.png)
+![Section 2 showing full-range 30-day subscription totals table with measured total row, Deployment PTUs, Avg % of capacity, and Share of usage %, plus stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation.png)
 
 </details>
 
 <details>
-<summary><strong>View Section 4 mock-up — Billed PTUs vs. peak per-minute (last 24h)</strong></summary>
+<summary><strong>View Section 4 — Billed PTUs vs. peak per-minute (last 24h)</strong></summary>
 
 Compares each subscription's estimated peak per-minute PTU against its billed PTU allocation (**Default billed PTUs** plus per-subscription overrides), highlighting **Over**, **OK**, and **Under** status, minutes over billed, headroom (`billed - peak`), and dashed billed reference lines with shaded overage bursts.
 
-![Illustrative mock-up of Section 4 showing billed PTU parameters, Over/OK/Under status comparison table, and per-minute chart with dashed billed flat lines and shaded overage peak](docs/images/workbook-billed-vs-peak-mockup.png)
+![Section 4 showing billed PTU parameters, Over/OK/Under status comparison table, and per-minute chart with dashed billed flat lines and shaded overage peak](docs/images/workbook-billed-vs-peak.png)
 
 </details>
 
@@ -143,4 +138,4 @@ tokens.
 
 - **Read-only & public-safe:** The workbook only reads Azure Monitor metrics and Log Analytics logs. Never commit or post customer data, IDs, keys, or real screenshots — see [SECURITY.md](SECURITY.md).
 - **Contributing & releases:** See [CONTRIBUTING.md](CONTRIBUTING.md) for workbook edits, ARM template builds, SVG compilation, and release steps.
-- **Support & license:** Community sample, not a Microsoft-supported product. Report issues or suggest changes via [GitHub Issues](https://github.com/michael-rechani/azure-foundry-apim-monitoring/issues). Released under the [MIT License](LICENSE).
+- **Support & license:** Community project, not a Microsoft-supported product. Report issues or suggest changes via [GitHub Issues](https://github.com/michael-rechani/azure-foundry-apim-monitoring/issues). Released under the [MIT License](LICENSE).
