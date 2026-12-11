@@ -23,7 +23,7 @@ metric exporters, or custom Log Analytics tables.
 
 | Section | Question answered | Time window & grain | Measured vs. estimated |
 | --- | --- | --- | --- |
-| **1. PTU deployments & utilization** | How utilized is each PTU deployment (avg/peak %, PTU-hours used vs. capacity, calls, tokens)? | Full **Time range** (`PT1H`) | Deployment utilization **measured**; subscription split **estimated** |
+| **1. PTU deployments & utilization** | How utilized is each PTU deployment (avg/peak %, PTU-hours used vs. capacity, calls, tokens)? | Full **Time range** (`PT1H`) | Deployment utilization **measured**; APIM-attributed vs. unattributed totals **estimated** |
 | **2. Hourly allocation by APIM subscription** | Over the full range, how many PTUs is each subscription consuming out of **Deployment PTUs**, and what share of usage is it? | Full **Time range** (`PT1H`) | Top row **measured** deployment total; per-subscription rows **estimated** |
 | **3. Who is using each PTU deployment** | During short bursts, how many peak per-minute PTUs did each subscription consume out of **Deployment PTUs**, and how much headroom remained? | Last **Per-minute window** (default `24h`, `PT1M`) | Top row **measured** deployment total; per-subscription rows **estimated** |
 | **4. Billed PTUs vs. peak per-minute** | How does each subscription's peak per-minute PTU compare against its billed PTU allocation (`Over` / `OK` / `Under`)? | Last **Per-minute window** (default `24h`, `PT1M`) | **Estimated** peak vs. user-entered billed PTUs |
@@ -70,6 +70,15 @@ Sections 2–3.
 
 ![Section 1 showing Azure Portal Workbook parameters, PTU deployment summary table with PTU-hours and utilization bars, and average vs. peak utilization over 30 days](docs/images/workbook-ptu-deployments-monitoring.png)
 
+<details>
+<summary><strong>View Section 2 — Hourly allocation by APIM subscription (full time range)</strong></summary>
+
+Breaks down the selected deployment(s) by APIM subscription across the full **Time range** at hourly grain — with a `(deployment total, measured)` top row, **Estimated avg PTU** alongside **Deployment PTUs**, **Avg % of capacity**, **Share of usage %**, **Peak hourly PTU (est.)**, estimated PTU-hours, calls, and tokens. Notice how `sub-a` leads over 30 days while the rightmost 24-hour slice (examined at 1-minute grain in Section 3) has a different short-term leader.
+
+![Section 2 showing full-range 30-day subscription totals table with measured total row, Deployment PTUs, Avg % of capacity, and Share of usage %, plus stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation.png)
+
+</details>
+
 ### 3. Who is using each PTU deployment (per-minute — last 24h)
 
 Zooms in at 1-minute grain (`PT1M`) over the last **Per-minute window (hours)**
@@ -79,15 +88,6 @@ and **Share of usage %**, below the measured deployment total row and above the
 stacked headroom chart.
 
 ![Section 3 showing the per-minute time-window callout, per-subscription peak PTUs against Deployment PTUs with Peak % of capacity and Share of usage %, and a stacked per-minute chart with unused capacity headroom](docs/images/workbook-who-uses-deployment.png)
-
-<details>
-<summary><strong>View Section 2 — Hourly allocation by APIM subscription (full time range)</strong></summary>
-
-Breaks down the selected deployment(s) by APIM subscription across the full **Time range** at hourly grain — with a `(deployment total, measured)` top row, **Estimated avg PTU** alongside **Deployment PTUs**, **Avg % of capacity**, **Share of usage %**, **Peak hourly PTU (est.)**, estimated PTU-hours, calls, and tokens. Notice how `sub-a` leads over 30 days while the rightmost 24-hour slice (examined at 1-minute grain in Section 3) has a different short-term leader.
-
-![Section 2 showing full-range 30-day subscription totals table with measured total row, Deployment PTUs, Avg % of capacity, and Share of usage %, plus stacked hourly PTU allocation chart with the rightmost 24-hour window highlighted](docs/images/workbook-hourly-allocation.png)
-
-</details>
 
 <details>
 <summary><strong>View Section 4 — Billed PTUs vs. peak per-minute (last 24h)</strong></summary>
@@ -104,6 +104,8 @@ Compares each subscription's estimated peak per-minute PTU against its billed PT
 2. **Deploy the workbook** using the **Deploy to Azure** button at the top of this page. Saving creates only the `Microsoft.Insights/workbooks` resource (`PTU usage by APIM subscription (v1.2.2)`) and does not touch APIM, Azure OpenAI, or Foundry resources; each release uses a versioned name so older copies stay intact, and redeploying the same version updates that copy.
    - *Manual paste option:* Import [`workbooks/PTU-usage-by-APIM-subscription.workbook.json`](https://github.com/michael-rechani/azure-foundry-apim-monitoring/blob/v1.2.2/workbooks/PTU-usage-by-APIM-subscription.workbook.json) in **Azure portal > Monitor > Workbooks > + New > Advanced editor** and save.
 3. **Open and select resources:** pick your Log Analytics workspace, Azure OpenAI / Foundry resources, APIM instances, and time range, then inspect **Data check** before sharing numbers.
+
+**Upgrading from an earlier version:** If APIM logging and the PTU metric are already set up, skip the prerequisite checks and use the [Deploy to Azure (v1.2.2)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmichael-rechani%2Fazure-foundry-apim-monitoring%2Fv1.2.2%2Fdeploy%2Fazuredeploy.json) link (or re-import the JSON above). Once you have verified the new copy, you can remove the older saved workbook from **Monitor > Workbooks**.
 
 ## How the estimate works
 

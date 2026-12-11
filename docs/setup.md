@@ -85,6 +85,11 @@ other resources; it does not create, change, or delete APIM, Azure OpenAI, or
 Foundry resources or deployments. There is no exporter, scheduled job, or custom
 table to install.
 
+**Upgrading from an earlier version:** If APIM logging and the PTU metric are
+already working (steps 1–2), skip straight to the **Deploy to Azure (v1.2.2)**
+link above (or re-import the JSON). Once you have verified the new copy, you can
+remove the older saved workbook from **Monitor** > **Workbooks**.
+
 ## 4. View the results
 
 1. Open the saved workbook and select the **Log Analytics workspace** that
